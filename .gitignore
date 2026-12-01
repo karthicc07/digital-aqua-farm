@@ -1,0 +1,22 @@
+# Runtime database & local state
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.sqlite*
+
+# Python artifacts & virtualenvs
+**/__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Node & environment files
+node_modules/
+.env
+.env.local
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

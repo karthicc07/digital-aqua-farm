@@ -1,0 +1,13 @@
+{
+  "name": "digital-aqua-farm",
+  "version": "1.0.0",
+  "description": "Real-time Aquaculture Farm Management System with SQLite persistence, IoT telemetry API, AI diagnostics, and interactive 3D farm view.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/api.test.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

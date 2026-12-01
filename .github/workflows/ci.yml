@@ -1,0 +1,78 @@
+name: CI & Container Verification
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    name: Node + Python Simulation Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: twin/backend/requirements.txt
+
+      - name: Install Python backend dependencies
+        run: python -m pip install --upgrade pip && pip install -r twin/backend/requirements.txt
+
+      - name: Run Node.js & Python bridge test suite
+        run: npm test
+
+      - name: Verify FastAPI Digital Twin endpoints
+        working-directory: twin/backend
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys, time, urllib.request
+          from app.main import app, health, get_all_ponds
+
+          assert health()["status"] == "ok"
+          assert len(get_all_ponds()) >= 5
+
+          proc = subprocess.Popen(
+              [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8011"],
+              stdout=subprocess.PIPE,
+              stderr=subprocess.PIPE,
+          )
+          try:
+              for _ in range(30):
+                  try:
+                      with urllib.request.urlopen("http://127.0.0.1:8011/health", timeout=2) as r:
+                          data = json.loads(r.read().decode())
+                          assert data["status"] == "ok"
+                          print("FastAPI live /health verified:", data)
+                          break
+                  except Exception:
+                      time.sleep(0.3)
+              else:
+                  raise RuntimeError("FastAPI failed to start in time")
+          finally:
+              proc.terminate()
+              proc.wait(timeout=5)
+          PY
+
+  docker-build:
+    name: Docker Image Build Check
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production Docker image
+        run: docker build -t digital-aqua-farm:ci .

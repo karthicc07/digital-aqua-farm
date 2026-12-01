@@ -1,0 +1,19 @@
+services:
+  digital-aqua-farm:
+    build: .
+    container_name: digital-aqua-farm
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+      - "8000:8000"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      TWIN_API_PORT: "8000"
+      DATA_DIR: "/data"
+      DB_PATH: "/data/aquafarm.db"
+    volumes:
+      - aquafarm_data:/data
+
+volumes:
+  aquafarm_data:

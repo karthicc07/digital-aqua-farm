@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | Digital Aqua Farm</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700&display=swap">
+  <link rel="stylesheet" href="/auth/auth.css">
+</head>
+<body>
+  <section class="auth-shell">
+    <div class="auth-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 44">
+          <path d="M8 31c10-27 38-30 50-10-9-7-23-5-33 5 3-1 9-1 14 2-11 0-21 3-31 3z" fill="#F5A623"/>
+          <path d="M51 17c4-2 8-5 10-9M50 20c5 0 9-1 12-4" stroke="#FFD07B" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <circle cx="48" cy="18.5" r="2.2" fill="#172B35"/>
+        </svg>
+      </div>
+      <h1>Welcome Back</h1>
+      <p>Sign in to access your Digital Aqua Farm operations</p>
+    </div>
+
+    <div class="auth-card">
+      <form id="login-form" class="form-stack" novalidate>
+        <div id="alertBox" class="alert" role="alert" hidden></div>
+
+        <div class="field">
+          <label for="username">Username or Email</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            class="input"
+            placeholder="Enter your username or email"
+            autocomplete="username"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="input has-icon"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            >
+            <button type="button" class="eye-btn" id="togglePwd" aria-label="Show password">
+              <svg id="eyeIcon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="row-between">
+          <label class="check-label">
+            <input type="checkbox" id="remember" checked>
+            <span>Remember me</span>
+          </label>
+          <a href="/auth/forgot-password.html" class="link">Forgot password?</a>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-primary">
+          <span>Sign In</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+
+        <div class="divider">
+          <span>New to Digital Aqua Farm?</span>
+        </div>
+
+        <div style="text-align:center">
+          <a href="/auth/signup.html" class="btn-secondary">Create Account</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    const pwdInput = document.getElementById('password');
+    const eyeIcon = document.getElementById('eyeIcon');
+    const alertBox = document.getElementById('alertBox');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function showAlert(msg, type = 'error') {
+      alertBox.textContent = msg;
+      alertBox.className = 'alert ' + type;
+      alertBox.hidden = false;
+    }
+
+    fetch('/api/auth/status')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.hasUsers === false) {
+          showAlert('First-time setup: click Create Account below to register your farm owner account.', 'success');
+        }
+      })
+      .catch(() => {});
+
+    document.getElementById('togglePwd').addEventListener('click', () => {
+      const show = pwdInput.type === 'password';
+      pwdInput.type = show ? 'text' : 'password';
+      eyeIcon.innerHTML = show
+        ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+        : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.hidden = true;
+
+      const username = document.getElementById('username').value.trim();
+      const password = pwdInput.value;
+      const remember = document.getElementById('remember').checked;
+
+      if (!username || !password) {
+        showAlert('Please enter both your username/email and password.');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spin"></span><span>Signing in...</span>';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password, remember }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Sign in failed');
+        }
+        showAlert('Login successful! Redirecting to your farm dashboard...', 'success');
+        window.location.href = '/';
+      } catch (err) {
+        showAlert(err.message);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Sign In</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+      }
+    });
+  </script>
+</body>
+</html>
